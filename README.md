@@ -1,110 +1,88 @@
 # LogicLab
 
-**Design, simulate, and explore digital circuits — from Boolean expressions to embedded execution.**
+A browser-based digital logic workbench for building gate-level circuits, tracing signals and exploring how a schematic can drive an ESP32-S3. The simulator runs entirely in the browser. Start with the half adder and toggle A or B to follow one input through an XOR gate and an AND gate.
 
-LogicLab is an open-source digital electronics workbench for ECE students and hardware/software enthusiasts. Build gate-level circuits in a schematic editor, inspect their logic states, generate truth tables, minimize Boolean functions, and explore an experimental bridge to an ESP32-S3.
+[Open the live workbench](https://logiclab.amishra91516.workers.dev/) · [ESP32-S3 wiring and cost guide](docs/HARDWARE.md) · [MIT license](LICENSE)
 
-## Why LogicLab?
+![Live LogicLab half-adder schematic and truth table. A is high, B is low, Sum is high and Carry is low.](docs/half-adder.jpg)
 
-Digital electronics is often taught through static truth tables and separate hardware labs. LogicLab brings Boolean algebra, graphical simulation and microcontroller experimentation into the same workspace. It is an educational behavioral simulator, not an analog or transistor-level SPICE tool.
+## Try a circuit
 
-## Features
+1. Open **Half adder** under **Examples**. Toggle the small switch inside A. With B low, the Sum probe lights and Carry stays low. Toggle B as well and Carry lights instead. Dots mark branches on the same signal.
+2. Open **Timing** to compare the most recent samples. **Step** advances a clock by one transition. **Run** repeats the step every 500 ms.
+3. Open **K-map**, choose three variables and enter `1,3,5,7` as minterms. Their common bit is C, so the minimal sum of products is **C**. The K-map takes its own minterm list.
+4. To start a design, choose **+ New**, add parts from the palette, then click an output port followed by an input port. Select a component to rename or duplicate it. **Export** saves a JSON project. **Import** reopens it. The browser also autosaves the current circuit on this origin.
 
-| Area | What works in v0.1 |
+| Inputs A, B | Sum (XOR) | Carry (AND) |
+| --- | ---: | ---: |
+| 0, 0 | 0 | 0 |
+| 0, 1 | 1 | 0 |
+| 1, 0 | 1 | 0 |
+| 1, 1 | 0 | 1 |
+
+## Workbench features
+
+| Area | Implemented |
 | --- | --- |
-| Schematic editor | Drag, wire, rename and duplicate components; undo/redo; project import/export and local autosave |
-| Digital engine | Seven basic gates, unknown states, fan-out, half/full adder, 2:1 multiplexer, clock and rising-edge D flip-flop |
-| Analysis | Truth tables (up to 8 inputs), sampled timing traces, feedback validation |
-| Boolean algebra | 2–5 variable Gray-order K-map, don't-cares, Quine–McCluskey minimum SOP |
-| Examples | Gate-level half adder, full-adder block, XOR built using NAND gates |
-| Hardware | Experimental USB serial bridge and standalone netlist interpreter for ESP32-S3 (firmware source provided, physical validation pending) |
+| Schematic editor | SVG gate symbols, inversion bubbles, orthogonal wires, fan-out junctions, pan, zoom, search and undo/redo |
+| Simulation | Seven Boolean gates, half/full adders, 2:1 multiplexer, clock, rising-edge D flip-flop and three-valued logic (0, 1, X) |
+| Analysis | Exhaustive truth tables for combinational designs with up to eight inputs, sampled traces for up to 12 signals and feedback diagnostics |
+| Minimization | Gray-ordered maps for two to five variables, don't-cares, Quine–McCluskey prime implicants and a bounded minimum-cover search |
+| Examples | Gate-level half adder, full-adder block and XOR built from NAND gates |
+| Hardware prototype | Manual output snapshots over USB serial, plus a compiler and RAM interpreter for small standalone circuits |
 
-## Try it locally
+## Run locally
 
-Node.js 20+; no npm dependencies or backend required.
+Use Node.js 22 or 24 and npm. There are no package dependencies to install.
 
 ```sh
 git clone https://github.com/Pt-KiteretsuShastri/LogicLab.git
 cd LogicLab
-node server.mjs
+npm start
 ```
 
-Open http://127.0.0.1:5173. The browser software simulator works without an ESP32. For hardware connections, use a desktop Chromium browser that supports Web Serial in a secure context.
-
-Run the tests:
+Open [127.0.0.1:5173](http://127.0.0.1:5173/). On Windows, `start.cmd` is another way to launch the local server. Desktop Edge or Chrome with Web Serial is required only for the USB controls.
 
 ```sh
-node --test tests/engine.test.mjs
+npm test
+npm run build
 ```
 
-Build a static deployment bundle:
+The 21 automated tests exercise gate truth tables, unknown propagation, adders, the multiplexer, DFF edges, circuit validation, minimized covers and GPIO/netlist validation. The build copies the HTML and browser modules into `dist/`. Production only needs these files. The source server is for local development.
 
-```sh
-node scripts/build.mjs
-```
+## Architecture and stack
 
-The `dist/` directory contains only browser assets. It can be deployed to a static host using build command `node scripts/build.mjs` and output directory `dist`.
+| Module | Responsibility |
+| --- | --- |
+| [Editor](src/app.mjs) | HTML controls, SVG drawing, pointer input, project JSON, undo history and local storage |
+| [Simulation](src/engine.mjs) | Validates nodes, ports and drivers, settles combinational gates, samples DFFs together on rising edges, then settles again |
+| [Minimizer](src/minimize.mjs) | Combines adjacent implicants and selects a cover for the required minterms |
+| [Netlist compiler](src/netlist.mjs) | Orders dependencies before consumers, checks the embedded subset and emits compact instructions |
+| [USB transport](src/serial.mjs) | Frames LL1 commands over Web Serial and matches acknowledgments to request numbers |
+| [ESP32-S3 firmware](firmware/LogicLabBridge/LogicLabBridge.ino) | Arduino C++ interpreter, GPIO I/O and optional SSD1306 display over I²C |
+| [Checks](tests/engine.test.mjs) and [build](scripts/build.mjs) | Node's built-in test runner and filesystem APIs |
 
-## Engineering example: half adder
+The editor, simulator, truth tables and timing traces share a circuit described by nodes and wires. The standalone compiler translates that same design into a restricted instruction set. The K-map tool solves a separate Boolean function entered by the user.
 
-Select **Half adder** in Examples. Two binary input switches feed XOR and AND gates. Green wires indicate logic HIGH; gray indicates LOW; amber dashed wires indicate unknown values. The probes read Sum and Carry.
+## Hardware status and limits
 
-| A | B | Sum (XOR) | Carry (AND) |
-|---|---|---|---|
-| 0 | 0 | 0 | 0 |
-| 0 | 1 | 1 | 0 |
-| 1 | 0 | 1 | 0 |
-| 1 | 1 | 0 | 1 |
+**Browser bridge.** Select a probe, assign an allowed GPIO, then click **Send output states**. This sends one snapshot. The firmware maps an unknown probe to a low output through the browser payload.
 
-Toggle either input and watch the circuit update. Select a component to inspect its properties; open Timing or K-map to explore the analysis tools.
+**Standalone.** Map the two half-adder inputs to GPIOs 6 and 7 and the probes to GPIOs 4 and 5. **Upload standalone netlist** sends the circuit to board RAM. The firmware is designed to evaluate physical inputs while powered, including after the browser disconnects. All probes need unique GPIOs. The compiler accepts up to 32 nodes built from inputs, probes and seven basic gates.
 
-## Architecture
+The firmware has yet to be compiled for a confirmed board variant or tested on a physical ESP32-S3. For the parts list, pin-by-pin setup, protocol and four-case bench test, see the [hardware guide](docs/HARDWARE.md).
 
-```mermaid
-flowchart TD
-    UI[Schematic editor] --> E[Digital logic engine]
-    E --> T[Truth tables and timing]
-    UI --> B[Boolean minimizer]
-    E --> C[Netlist compiler]
-    C --> S[USB serial]
-    S --> F[ESP32-S3 firmware]
-    F --> G[LEDs and OLED]
-```
+The simulation models ideal digital behavior. Timing traces show sampled state, with no modeled gate propagation delays. Five-variable maps use a single Gray-ordered table. Browser storage is local to the device and origin. Export JSON to move a circuit between devices or between the local and hosted workbenches.
 
-- `src/app.mjs` — SVG editor, project state and analysis UI.
-- `src/engine.mjs` — independently testable digital simulation and validation.
-- `src/minimize.mjs` — Boolean minimization algorithm.
-- `src/netlist.mjs` — validated standalone netlist compiler.
-- `src/serial.mjs` — LL1 serial transport with request/response correlation.
-- `firmware/LogicLabBridge/` — Arduino C++ firmware for ESP32-S3.
-- `tests/` — 21 automated tests for gate behavior, DFF, validation, minimization and netlists.
+## Hosting
 
-## Hardware demonstration
-
-A half-adder demo needs an ESP32-S3 development board, USB data cable, breadboard, jumper wires, and two LEDs (or a common-cathode RGB LED), each with its own 1 kΩ current-limiting resistor. An SSD1306 I2C OLED and two input switches are optional.
-
-Read the [hardware guide](docs/HARDWARE.md) before wiring or flashing. Confirm your exact board pinout; do not ground an output or apply 5 V to GPIO.
-
-**Mode A:** browser simulation sends selected probe output states to LED GPIOs.
-
-**Mode B:** upload a small validated combinational netlist to the board; the firmware is designed to execute it in RAM independently of the browser with physical GPIO inputs.
-
-Physical hardware has not been tested or firmware compiled for this release. A complete CPU, event-driven propagation delays, additional sequential circuits, and physical input reporting back to the browser remain roadmap items. The five-variable K-map is represented as a flattened Gray-order map.
+The public demo runs on Cloudflare Workers. To publish a prebuilt copy with an authenticated Cloudflare CLI, run `npm test`, `npm run build` and `cf deploy ./dist`. The package name selects the `logiclab` Worker. For Workers Builds, connect this repository, choose production branch `main`, use `npm test && npm run build` as the build command and `npx cf deploy ./dist` as the deployment command. [Cloudflare static directory deployment](https://developers.cloudflare.com/cf/projects/)
 
 ## Roadmap
 
-- [ ] Verify firmware build and perform hardware smoke tests.
-- [ ] Add timing delays and improved sequential logic modeling.
-- [ ] Expand combinational and sequential component library.
-- [ ] Add educational challenges and a small CPU/assembler.
-- [ ] Improve hardware integration, accessibility and end-to-end tests.
+- Compile the firmware for a documented board revision and publish measured results for all four input combinations.
+- Add serial reconnection tests and physical input reporting in the browser.
+- Model propagation delays and expand coverage of sequential circuits.
+- Add paired four-variable planes for five-variable K-maps and more gate-level lab exercises.
 
-See [development notes](PROGRESS.md) for verified milestones and limitations.
-
-## Contributing
-
-Issues and focused pull requests are welcome. Add tests for each engine or protocol change; keep firmware-side validation independent of the browser, and identify hardware changes as unverified until tested on a board.
-
-## License
-
-[MIT](LICENSE)
+Focused issues and pull requests are welcome. Include the smallest circuit that demonstrates the behavior and its expected outputs. [Development notes](PROGRESS.md)
