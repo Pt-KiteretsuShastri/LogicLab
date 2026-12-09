@@ -1,0 +1,30 @@
+name: Import verified LogicLab history
+on:
+  push:
+    branches: [release/import-history]
+    paths: [.github/workflows/import-history.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'Pt-KiteretsuShastri/LogicLab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Preserve the original commit and fast-forward main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/main)" = "552c7a2d10b90774ee217b2650687030fb3399c6"
+          git bundle verify logiclab.bundle
+          git fetch ./logiclab.bundle refs/heads/main
+          original=$(git rev-parse FETCH_HEAD)
+          test "$original" = "14acf9b7076aeccabc99f2ea9d8f9d23ffb99748"
+          git fsck --full --no-reflogs "$original"
+          git config user.name "LogicLab contributors"
+          git config user.email "logiclab@users.noreply.github.com"
+          imported=$(git commit-tree "$original^{tree}" -p "$original" -p "552c7a2d10b90774ee217b2650687030fb3399c6" -m "Publish the original LogicLab release")
+          git push origin "$imported:refs/heads/main"
