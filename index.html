@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e3e7eb">
+  <title>LogicLab | Digital Electronics Workbench</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 21h7v-10h8v10h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="21" r="2" fill="currentColor"/><circle cx="27" cy="21" r="2" fill="currentColor"/></svg></span>
+    <div><strong>Logic<span>Lab</span></strong><small>DIGITAL ELECTRONICS WORKBENCH</small></div>
+  </div>
+  <div class="toolbar">
+    <div class="toolgroup"><button id="undo" title="Undo" aria-label="Undo">&#8630;</button><button id="redo" title="Redo" aria-label="Redo">&#8631;</button></div>
+    <div class="toolgroup"><button id="new">+ New</button><button id="import">Import</button><button id="export">Export</button></div>
+    <button id="connect" class="primary"><span class="connection-dot"></span> Connect ESP32</button>
+  </div>
+</header>
+<main>
+  <aside class="library">
+    <div class="section-heading"><span class="eyebrow">Components</span><span class="count-chip">13</span></div>
+    <div class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5"/></svg><input id="search" placeholder="Find a component" aria-label="Find a component"></div>
+    <div id="components"></div>
+    <div class="section-heading examples-heading"><span class="eyebrow">Examples</span><span class="count-chip">03</span></div>
+    <button class="example" data-example="half"><span class="example-icon">01</span><span>Half adder<small>XOR + AND</small></span><span class="arrow">&#8599;</span></button>
+    <button class="example" data-example="full"><span class="example-icon">02</span><span>Full adder<small>3-input arithmetic</small></span><span class="arrow">&#8599;</span></button>
+    <button class="example" data-example="nand"><span class="example-icon">03</span><span>NAND-only XOR<small>Universal gate</small></span><span class="arrow">&#8599;</span></button>
+    <p class="hint library-tip">Add a component, then connect its output port to an input port.</p>
+  </aside>
+  <section class="workspace">
+    <div class="workspacebar"><div class="project"><span class="statusdot"></span><div><div class="micro">Circuit</div><input id="circuitName" value="Half adder" aria-label="Circuit name"></div></div><div class="workspace-tools"><div class="toolgroup"><button id="zoomOut" aria-label="Zoom out">&minus;</button><button id="zoomFit" title="Reset zoom and pan">100%</button><button id="zoomIn" aria-label="Zoom in">+</button></div><button id="delete" class="danger" title="Delete selected component or wire">Delete</button></div></div>
+    <div id="canvasWrap">
+      <svg id="canvas" viewBox="0 0 1000 530" aria-label="Circuit workspace"><defs>
+        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="#283852"/></pattern>
+        <pattern id="major" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M120 0H0V120" fill="none" stroke="#1c2940" stroke-width="1"/></pattern>
+      </defs><rect width="100%" height="100%" fill="url(#major)"/><rect width="100%" height="100%" fill="url(#dots)"/><g id="scene"></g></svg>
+      <div class="canvas-label"><span class="statusdot"></span> Simulation active</div>
+      <div id="canvasHint"><span><i class="logic high"></i> HIGH <b>1</b></span><span><i class="logic low"></i> LOW <b>0</b></span><span><i class="logic unknown"></i> UNKNOWN <b>X</b></span></div>
+      <div class="canvas-tip">Drag to move &middot; Connect port to port</div>
+    </div>
+    <div class="panel">
+      <div class="tabs"><div class="tab-list"><button data-tab="truth" class="active">Truth table</button><button data-tab="timing">Timing</button><button data-tab="kmap">K-map</button><button data-tab="console">Console</button></div><div class="sim-controls"><button id="step">Step</button><button id="run">Run</button><button id="reset">Reset</button></div></div>
+      <div id="panelContent"></div>
+    </div>
+  </section>
+  <aside class="inspector">
+    <div class="section-heading"><span class="eyebrow">Properties</span><span class="count-chip">SELECT</span></div>
+    <div id="properties"></div>
+    <div class="hardware-card">
+      <div class="section-heading"><span class="eyebrow">Hardware</span><span class="version-chip">S3</span></div>
+      <div class="device"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="10" y="8" width="20" height="24" rx="3"/><rect x="15" y="13" width="10" height="11" rx="1"/><path d="M6 11h4M6 17h4M6 23h4M6 29h4M30 11h4M30 17h4M30 23h4M30 29h4M16 32v4M24 32v4"/></svg><div><strong>ESP32-S3</strong><small>USB SERIAL &middot; 115200</small></div></div>
+      <div id="hardware" role="status">Disconnected</div>
+      <div class="hardware-actions"><button id="send">Send output states</button><button id="upload">Upload standalone netlist</button><button id="clearHardware" class="danger">Clear physical outputs</button></div>
+      <p class="hint">Map probe GPIOs in the inspector. Use 1 k&Omega; per LED channel. Standalone supports mapped inputs and seven basic gates.</p>
+    </div>
+    <div class="guide"><div class="section-heading"><span class="eyebrow">Shortcuts</span></div><p><kbd>Del</kbd> Remove selected item</p><p><kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo</p><p><kbd>Esc</kbd> Clear selection</p><p class="hint">Behavioral digital simulation, not a transistor-level circuit model.</p></div>
+  </aside>
+</main>
+<footer><span class="footer-status"><span class="statusdot"></span><span id="status">Ready</span></span><span class="footer-right"><span>Local workspace</span><span class="footer-divider"></span> LogicLab v0.1</span></footer>
+<input type="file" id="file" accept=".json" hidden>
+<script type="module" src="src/app.mjs"></script>
+</body>
+</html>
+
+
